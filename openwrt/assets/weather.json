@@ -1,0 +1,118 @@
+{
+ "0": [
+  "clear-night",
+  "clear-day"
+ ],
+ "1": [
+  "partly-cloudy-night",
+  "partly-cloudy-day"
+ ],
+ "2": [
+  "overcast-night",
+  "overcast-day"
+ ],
+ "3": [
+  "overcast",
+  "overcast"
+ ],
+ "45": [
+  "fog",
+  "fog"
+ ],
+ "48": [
+  "fog",
+  "fog"
+ ],
+ "51": [
+  "drizzle",
+  "drizzle"
+ ],
+ "53": [
+  "drizzle",
+  "drizzle"
+ ],
+ "55": [
+  "drizzle",
+  "drizzle"
+ ],
+ "56": [
+  "sleet",
+  "sleet"
+ ],
+ "57": [
+  "sleet",
+  "sleet"
+ ],
+ "61": [
+  "rain",
+  "rain"
+ ],
+ "63": [
+  "overcast-rain",
+  "overcast-rain"
+ ],
+ "65": [
+  "extreme-rain",
+  "extreme-rain"
+ ],
+ "66": [
+  "sleet",
+  "sleet"
+ ],
+ "67": [
+  "sleet",
+  "sleet"
+ ],
+ "71": [
+  "snow",
+  "snow"
+ ],
+ "73": [
+  "snow",
+  "snow"
+ ],
+ "75": [
+  "snow",
+  "snow"
+ ],
+ "77": [
+  "snow",
+  "snow"
+ ],
+ "80": [
+  "partly-cloudy-night-rain",
+  "partly-cloudy-day-rain"
+ ],
+ "81": [
+  "partly-cloudy-night-rain",
+  "partly-cloudy-day-rain"
+ ],
+ "82": [
+  "partly-cloudy-night-rain",
+  "partly-cloudy-day-rain"
+ ],
+ "85": [
+  "partly-cloudy-night-snow",
+  "partly-cloudy-day-snow"
+ ],
+ "86": [
+  "partly-cloudy-night-snow",
+  "partly-cloudy-day-snow"
+ ],
+ "95": [
+  "thunderstorms",
+  "thunderstorms"
+ ],
+ "96": [
+  "storm-hail",
+  "storm-hail"
+ ],
+ "97": [
+  "thunderstorms",
+  "thunderstorms"
+ ],
+ "99": [
+  "storm-hail",
+  "storm-hail"
+ ]
+}
