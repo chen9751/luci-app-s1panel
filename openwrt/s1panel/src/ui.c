@@ -5,6 +5,11 @@ struct icon { int w, h; const uint16_t *rgb; };
 struct glyph { int w, h, top; const uint8_t *alpha; };
 #include "assets.inc"
 
+int s1_icon(int code, int day)
+{
+    return code>=0 && code<100 && (day==0 || day==1) ? weather[code][day] : 0;
+}
+
 void s1_render(uint16_t frame[S1_PIXELS], int code, int day, int temp)
 {
     memset(frame, 0, S1_PIXELS * sizeof(*frame));

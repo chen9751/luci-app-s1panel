@@ -1,0 +1,28 @@
+{
+  "luci-app-s1panel": {
+    "description": "Configure S1 weather panel",
+    "read": {
+      "uci": [
+        "s1panel"
+      ],
+      "ubus": {
+        "file": [
+          "read"
+        ],
+        "service": [
+          "list"
+        ]
+      },
+      "file": {
+        "/var/run/s1panel/status.json": [
+          "read"
+        ]
+      }
+    },
+    "write": {
+      "uci": [
+        "s1panel"
+      ]
+    }
+  }
+}

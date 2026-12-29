@@ -34,3 +34,32 @@ jobs:
             openwrt/build/s1panel-test
             openwrt/build/SHA256SUMS
           if-no-files-found: error
+  packages:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: openwrt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libjson-c-dev
+          python -m pip install Pillow==10.4.0
+          python assets/build.py
+      - name: Check weather and LuCI
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Is1panel/service tests/weather.c s1panel/service/weather.c -ljson-c -o build/weather-test
+          ./build/weather-test
+          sh -n s1panel/files/s1panel.init
+          node -e "new Function(require('fs').readFileSync('luci-app-s1panel/root/www/luci-static/resources/view/s1panel.js','utf8'))"
+          find luci-app-s1panel -name '*.json' -exec python -m json.tool {} \;
+      - name: Build with OpenWrt 24.10.8 SDK
+        run: sh tests/sdk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s1panel-ipk-24.10.8-x86_64
+          path: openwrt/build/ipk/
+          if-no-files-found: error

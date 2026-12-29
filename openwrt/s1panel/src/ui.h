@@ -7,4 +7,5 @@
 #define S1_MISSING 127
 /* Caller supplies a logical portrait framebuffer. Temperature is rounded Celsius. */
 void s1_render(uint16_t frame[S1_PIXELS], int code, int day, int temp);
+int s1_icon(int code, int day);
 #endif

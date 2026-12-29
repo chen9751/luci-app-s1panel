@@ -1,0 +1,15 @@
+{
+  "admin/services/s1panel": {
+    "title": "S1 天气屏",
+    "order": 90,
+    "action": {
+      "type": "view",
+      "path": "s1panel"
+    },
+    "depends": {
+      "acl": [
+        "luci-app-s1panel"
+      ]
+    }
+  }
+}

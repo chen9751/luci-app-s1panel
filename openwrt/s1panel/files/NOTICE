@@ -1,0 +1,5 @@
+Weather data by Open-Meteo https://open-meteo.com/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Temperatures are rounded and weather codes mapped to icons. Free API for non-commercial use.
+Meteocons by Bas Milius (MIT), adapted for the S1 display. Nunito by the Nunito Project Authors (OFL).
+LCD protocol adapted from lcd_device.js, Copyright 2024-2025 Tomasz Jaworski (GPL-3.0).
+Source: https://github.com/chen9751/luci-app-s1panel
