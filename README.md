@@ -2,9 +2,9 @@
 
 为 ACEMAGIC S1 的 170 × 320 竖屏开发 OpenWrt 天气显示插件。上半屏显示彩色静态天气图标，下半屏显示白色大号摄氏温度，纯黑背景。
 
-**当前进度**　已完成 UI、C 画面合成和 libusb 驱动移植。提供 OpenWrt 24.10.8 x86_64 前台测试程序，等待实机验证。天气样例由命令行指定，尚未接入在线天气或封装 IPK。
+**0.1.0 实机测试版**　适配 OpenWrt 24.10.8 x86_64。后台独立获取天气，LuCI 提供启用开关、坐标配置、USB 状态和最后成功时间。默认关闭，首次启用需填写坐标。尚未完成 S1 实机及 24 小时稳定性验证。
 
-[驱动测试与回退步骤](docs/usb-test.md) · [下载测试构建](https://github.com/chen9751/luci-app-s1panel/actions/workflows/ui.yml)
+[安装两个 IPK 与使用说明](docs/install.md) · [驱动测试与回退步骤](docs/usb-test.md) · [GitHub Actions 构建下载](https://github.com/chen9751/luci-app-s1panel/actions/workflows/ui.yml)
 
 ## 首版预览
 
