@@ -67,12 +67,13 @@ int panel_send(void *ctx, uint8_t *data)
 {
     struct panel *p = ctx;
     int actual = 0;
+    unsigned timeout=p->timeout_ms ? p->timeout_ms : TIMEOUT_MS;
     if (p->out) {
-        int rc = libusb_interrupt_transfer(p->handle,p->out,data,S1_REPORT,&actual,TIMEOUT_MS);
+        int rc = libusb_interrupt_transfer(p->handle,p->out,data,S1_REPORT,&actual,timeout);
         if (rc) return rc;
     } else {
         // HID SET_REPORT, output type 2, unnumbered report.
-        actual = libusb_control_transfer(p->handle,0x21,9,0x0200,IFACE,data,S1_REPORT,TIMEOUT_MS);
+        actual = libusb_control_transfer(p->handle,0x21,9,0x0200,IFACE,data,S1_REPORT,timeout);
         if (actual < 0) return actual;
     }
     return actual == S1_REPORT ? 0 : LIBUSB_ERROR_IO;

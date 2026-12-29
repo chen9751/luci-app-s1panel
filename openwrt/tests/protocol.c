@@ -21,5 +21,11 @@ int main(void)
     assert(!s1_start(capture,NULL,frame) && count==28);
     struct tm now={.tm_hour=23,.tm_min=59,.tm_sec=48};
     assert(!s1_heartbeat(capture,NULL,&now) && count==29);
+    static uint16_t zero[S1_PIXELS];
+    assert(!s1_update(capture,NULL,frame,frame) && count==29);
+    assert(!s1_update(capture,NULL,zero,frame));
+    zero[319*170]=0x1234;
+    static uint16_t blank[S1_PIXELS];
+    assert(!s1_update(capture,NULL,blank,zero));
     return fflush(stdout);
 }

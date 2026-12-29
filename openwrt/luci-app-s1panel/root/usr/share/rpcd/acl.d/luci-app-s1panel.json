@@ -22,7 +22,17 @@
     "write": {
       "uci": [
         "s1panel"
-      ]
+      ],
+      "ubus": {
+        "file": [
+          "write"
+        ]
+      },
+      "file": {
+        "/var/run/s1panel/request": [
+          "write"
+        ]
+      }
     }
   }
 }

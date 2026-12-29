@@ -12,7 +12,7 @@ mkdir -p "$back/CONTROL" "$app/CONTROL"
 control() {
     cat > "$pkg/$1/CONTROL/control" <<EOF
 Package: $1
-Version: 0.1.0-2
+Version: 0.2.0-1
 Architecture: $2
 Depends: $3
 Section: $4
@@ -37,7 +37,7 @@ cat > "$back/CONTROL/postinst" <<'EOF'
 #!/bin/sh
 [ -z "$IPKG_INSTROOT" ] || exit 0
 /etc/init.d/s1panel enable
-/etc/init.d/s1panel restart
+/etc/init.d/s1panel start
 EOF
 cat > "$back/CONTROL/prerm" <<'EOF'
 #!/bin/sh

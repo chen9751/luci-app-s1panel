@@ -1,6 +1,6 @@
 """Native integration test. Use an isolated status directory and a delayed HTTP fixture."""
 from pathlib import Path
-import json, subprocess, time
+import json, subprocess, time, os
 
 build=Path('build').resolve()
 curl=build/'fixture'
@@ -11,7 +11,7 @@ printf '{"current":{"time":%s,"is_day":1,"weather_code":0,"temperature_2m":25.5}
 curl.chmod(0o755)
 src=Path('s1panel/service/daemon.c').read_text()
 src=src.replace('/usr/bin/curl',str(curl)).replace('/var/run/s1panel',str(build))
-src=src.replace('1000LL*interval(failures)','100LL')
+src=src.replace('60000LL*period','100LL+0LL*period')
 (build/'isolated.c').write_text(src)
 subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-Ibuild','-Is1panel/src',
                 '-Is1panel/service','-I/usr/include/libusb-1.0','build/isolated.c',
@@ -24,7 +24,7 @@ peek=subprocess.Popen(['build/integration','--preview'],stdout=subprocess.PIPE,t
 time.sleep(1)
 peek.terminate()
 assert peek.communicate(timeout=5)[0].splitlines().count('frame')==2 and peek.returncode==0
-proc=subprocess.Popen(['build/integration','25.04','102.71'],stdout=subprocess.PIPE,text=True)
+proc=subprocess.Popen(['build/integration','25.04','102.71'],env=dict(os.environ,S1_partial='0'),stdout=subprocess.PIPE,text=True)
 try:
     end=time.monotonic()+12
     first=0
@@ -38,6 +38,7 @@ try:
         if first and info['success']>first: break
         first=info['success']
     else: raise RuntimeError('Two weather requests did not complete')
+    assert info['full']==2 and info['partial']==0
 finally:
     proc.terminate()
     trace=proc.communicate(timeout=5)[0].splitlines()
@@ -45,3 +46,32 @@ assert proc.returncode==0 and trace[:3]==['frame','heartbeat','frame'],trace
 assert trace.count('frame')==3 and trace.count('heartbeat')>=2,trace
 assert json.loads(status.read_text())['usb']=='stopped'
 print('Delayed weather, heartbeat, duplicate suppression and clear on stop passed',trace)
+
+def wait_for(test, timeout=7):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        time.sleep(.1)
+        info=json.loads(status.read_text())
+        if test(info): return info
+    raise RuntimeError(info)
+proc=subprocess.Popen(['build/integration','25.04','102.71'],stdout=subprocess.PIPE,text=True)
+try:
+    info=wait_for(lambda s:s['partial']==1 and s['valid'])
+    assert info['full']==1
+    (build/'request').write_text('demo')
+    wait_for(lambda s:s['demo'] and s['partial']==2)
+    (build/'request').write_text('redraw')
+    wait_for(lambda s:not s['demo'] and s['full']==2)
+finally:
+    proc.terminate()
+    proc.communicate(timeout=5)
+print('Partial updates, manual preview and forced redraw passed')
+
+proc=subprocess.Popen(['build/integration','25.04','102.71'],env=dict(os.environ,FAIL_PARTIAL='1'),stdout=subprocess.PIPE,text=True)
+try:
+    info=wait_for(lambda s:s['fallback'] and s['usb']=='ok' and s['valid'])
+    assert info['full']==2 and info['partial']==0 and info['recoveries']==1
+finally:
+    proc.terminate()
+    proc.communicate(timeout=5)
+print('Simulated partial timeout, reconnect and full recovery passed')
