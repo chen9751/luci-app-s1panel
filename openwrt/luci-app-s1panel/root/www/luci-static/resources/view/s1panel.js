@@ -23,7 +23,9 @@ function state() {
         catch (e) { return '正在初始化…'; }
         var messages = { pending:'正在获取', ok:'正常', network:'网络请求失败',
             timeout:'请求超时', certificate:'证书验证失败', http:'HTTP 响应异常',
-            invalid:'数据无效或已过期，请检查系统时间', stopped:'已停止' };
+            invalid:'响应不是有效的天气 JSON', fields:'天气字段缺失或类型错误',
+            range:'天气数值超出范围', future:'观测时间超前超过 5 分钟，请核对系统时间',
+            expired:'观测数据已满 60 分钟，请核对系统时间', stopped:'已停止' };
         var last = s.success ? new Date(s.success * 1000).toLocaleString() : '尚未成功';
         return [ '屏幕 ' + (s.usb === 'ok' ? '已连接' : s.usb),
             '天气 ' + (messages[s.weather] || s.weather),

@@ -46,7 +46,8 @@ static const char *response(FILE *file, int status, struct reading *r)
     rewind(file);
     size_t n=fread(data,1,sizeof(data),file);
     if (n<5 || n==sizeof(data) || memcmp(data+n-4,"\n200",4)) return "http";
-    if (!current(data,n-4,time(NULL),r)) return "invalid";
+    data[n-4]=0;
+    if (!current(data,n-4,time(NULL),r)) return weather_error();
     return "ok";
 }
 
@@ -63,7 +64,19 @@ static void publish(const struct reading *r,const char *weather,const char *usb,
 int main(int argc,char **argv)
 {
     char url[512];
-    if (argc!=3 || !location(argv[1],argv[2],url,sizeof(url))) return 2;
+    if (argc==2 && !strcmp(argv[1],"--check")) {
+        char data[16385];
+        size_t n=fread(data,1,sizeof(data),stdin);
+        struct reading sample={0};
+        if (ferror(stdin) || !current(data,n,time(NULL),&sample)) {
+            fprintf(stderr,"Check failed: %s\n",ferror(stdin)?"read":weather_error());
+            return 1;
+        }
+        printf("OK temp=%d code=%d day=%d sample=%lld\n",sample.temp,sample.code,sample.day,(long long)sample.sample);
+        return 0;
+    }
+    int preview=argc==2 && !strcmp(argv[1],"--preview");
+    if (!preview && (argc!=3 || !location(argv[1],argv[2],url,sizeof(url)))) return 2;
     signal(SIGINT,quit);
     signal(SIGTERM,quit);
     struct reading r={0};
@@ -76,9 +89,15 @@ int main(int argc,char **argv)
     const char *weather="pending", *usb="pending";
     FILE *file=NULL;
     pid_t child=0;
+    if (preview) {
+        expires=millis()+20000;
+        r=(struct reading){time(NULL),time(NULL),2,1,20};
+        fprintf(stderr,"20 second offline S1 display test: 20 C, partly cloudy\n");
+    }
     while (!stop) {
         long long now=millis();
-        if (!child && now>=due) {
+        if (preview && now>=expires) break;
+        if (!preview && !child && now>=due) {
             file=tmpfile();
             child=file?fetch(file,url):-1;
             deadline=now+11000;
@@ -104,7 +123,7 @@ int main(int argc,char **argv)
                 changed=1;
             }
         }
-        int good=now<expires && fresh(&r,time(NULL));
+        int good=preview || (now<expires && fresh(&r,time(NULL)));
         if (!good && valid==1) expires=0;
         if (changed || good!=valid) {
             valid=good;
@@ -147,7 +166,7 @@ int main(int argc,char **argv)
             if (backoff<16) backoff*=2;
             changed=1;
         }
-        if (changed) { publish(&r,weather,usb,valid); changed=0; }
+        if (changed) { if (!preview) publish(&r,weather,usb,valid); changed=0; }
         struct timespec pause={0,100000000};
         nanosleep(&pause,NULL);
     }
@@ -156,6 +175,6 @@ int main(int argc,char **argv)
     if (p.handle) { memset(frame,0,sizeof(frame)); s1_start(panel_send,&p,frame); }
     panel_close(&p);
     if (ctx) libusb_exit(ctx);
-    publish(&r,"stopped","stopped",0);
-    return 0;
+    if (!preview) publish(&r,"stopped","stopped",0);
+    return preview && strcmp(usb,"ok") ? 1 : 0;
 }

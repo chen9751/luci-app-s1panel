@@ -17,6 +17,13 @@ subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-Ibuild','-Is1panel
                 '-Is1panel/service','-I/usr/include/libusb-1.0','build/isolated.c',
                 's1panel/service/weather.c','s1panel/src/lcd.c','s1panel/src/ui.c',
                 'tests/mock_panel.c','-ljson-c','-lusb-1.0','-o','build/integration'],check=True)
+payload=json.dumps(dict(current=dict(time=int(time.time()),is_day=1,weather_code=2,temperature_2m=20.2)))
+assert 'temp=20 code=2 day=1' in subprocess.check_output(['build/integration','--check'],input=payload,text=True)
+assert subprocess.run(['build/integration','--check'],input='{}',text=True).returncode==1
+peek=subprocess.Popen(['build/integration','--preview'],stdout=subprocess.PIPE,text=True)
+time.sleep(1)
+peek.terminate()
+assert peek.communicate(timeout=5)[0].splitlines().count('frame')==2 and peek.returncode==0
 proc=subprocess.Popen(['build/integration','25.04','102.71'],stdout=subprocess.PIPE,text=True)
 try:
     end=time.monotonic()+12

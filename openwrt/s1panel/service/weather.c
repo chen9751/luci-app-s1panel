@@ -34,17 +34,27 @@ unsigned interval(unsigned failures)
     return failures==1 ? 60 : failures==2 ? 300 : 900;
 }
 
+static const char *reason;
+const char *weather_error(void) { return reason; }
+
 int current(const char *json, size_t len, time_t now, struct reading *out)
 {
+    reason="invalid";
     if (!len || len>16384 || memchr(json,0,len)) return 0;
+    if (len>=3 && !memcmp(json,"\xef\xbb\xbf",3)) { json+=3; len-=3; }
+    while (len && strchr(" \r\n\t",json[len-1])) --len;
+    if (!len) return 0;
     struct json_tokener *tok=json_tokener_new();
     if (!tok) return 0;
     json_tokener_set_flags(tok,JSON_TOKENER_STRICT);
     json_object *root=json_tokener_parse_ex(tok,json,(int)len);
     int ok=json_tokener_get_error(tok)==json_tokener_success &&
         json_tokener_get_parse_end(tok)==len;
+    if (!ok) fprintf(stderr,"Weather JSON: %s at %zu/%zu bytes\n",
+        json_tokener_error_desc(json_tokener_get_error(tok)),json_tokener_get_parse_end(tok),len);
     json_tokener_free(tok);
     if (!ok || !json_object_is_type(root,json_type_object)) goto bad;
+    reason="fields";
     json_object *c=json_object_object_get(root,"current");
     if (!json_object_is_type(c,json_type_object)) goto bad;
     json_object *timeval=json_object_object_get(c,"time");
@@ -56,13 +66,20 @@ int current(const char *json, size_t len, time_t now, struct reading *out)
         json_object_is_type(temp,json_type_int))) goto bad;
     double t=json_object_get_double(temp);
     int d=json_object_get_int(day), k=json_object_get_int(code);
+    reason="range";
     if (!isfinite(t) || t<=-99.5 || t>=99.5 || (d!=0 && d!=1) || k<0) goto bad;
     struct reading next={json_object_get_int64(timeval),now,k,d,(int)(t<0?t-0.5:t+0.5)};
-    if (!fresh(&next,now)) goto bad;
+    if (!fresh(&next,now)) {
+        reason=next.sample>now+300 ? "future" : "expired";
+        fprintf(stderr,"Weather time: sample=%lld now=%lld\n",(long long)next.sample,(long long)now);
+        goto bad;
+    }
+    reason="ok";
     *out=next;
     json_object_put(root);
     return 1;
 bad:
+    fprintf(stderr,"Weather validation: %s (%zu bytes)\n",reason,len);
     json_object_put(root);
     return 0;
 }
