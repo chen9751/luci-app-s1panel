@@ -49,7 +49,7 @@ static int prepare(int argc,char **argv)
     return -1;
 }
 
-static int session(void)
+static int session(unsigned *delay)
 {
     libusb_context *ctx=NULL;
     struct panel p={0};
@@ -60,6 +60,7 @@ static int session(void)
         fprintf(stderr,"04d9:fd01 interface 1, %s OUT 0x%02x\n",p.out?"interrupt":"control",p.out);
         rc=s1_start(panel_send,&p,frame);
     }
+    if (!rc) *delay=1;
     if (!rc) fprintf(stderr,"Frame sent; idle heartbeat every %d ms\n",S1_IDLE_MS);
     while (!rc && !stop) {
         wait_ms(S1_IDLE_MS);
@@ -84,7 +85,7 @@ int main(int argc,char **argv)
     signal(SIGTERM,on_signal);
     unsigned delay=1;
     while (!stop) {
-        int rc=session();
+        int rc=session(&delay);
         if (!rc || stop) break;
         fprintf(stderr,"LCD: %s; retry in %us\n",libusb_error_name(rc),delay);
         wait_ms(delay*1000);

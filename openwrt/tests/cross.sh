@@ -22,6 +22,8 @@ cd libusb-1.0.27
 make -j2 -C libusb
 cd "$root"
 usb="$work/libusb-1.0.27/libusb"
+gcc -std=c99 -Wall -Wextra -Werror -I"$usb" -Is1panel/src tests/usb_mock.c s1panel/src/usb.c -o build/usb-test
+./build/usb-test
 "$CC" -Os -s -std=c99 -Wall -Wextra -Werror -Ibuild -I"$usb" s1panel/src/*.c -L"$usb/.libs" -lusb-1.0 -o build/s1panel-test
 cd build
 file s1panel-test
