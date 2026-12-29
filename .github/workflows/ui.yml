@@ -20,3 +20,17 @@ jobs:
       - run: python assets/build.py
       - run: cc -std=c99 -Wall -Wextra -Werror -Ibuild -Is1panel/src s1panel/src/ui.c tests/frame.c -o build/frame
       - run: python tests/check.py ./build/frame
+      - name: Compare USB reports with the Debian reference
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Is1panel/src tests/protocol.c s1panel/src/lcd.c -o build/protocol
+          ./build/protocol > build/reports.bin
+          node tests/protocol.js
+      - name: Cross-compile for OpenWrt 24.10.8 x86_64
+        run: sh tests/cross.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s1panel-test-24.10.8-x86_64
+          path: |
+            openwrt/build/s1panel-test
+            openwrt/build/SHA256SUMS
+          if-no-files-found: error
