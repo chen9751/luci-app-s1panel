@@ -2,11 +2,13 @@
 
 为 ACEMAGIC S1 的 170 × 320 竖屏开发 OpenWrt 天气显示插件。上半屏显示彩色静态天气图标，下半屏显示白色大号摄氏温度，纯黑背景。
 
-**0.1.0 实机测试版**　适配 OpenWrt 24.10.8 x86_64。后台独立获取天气，LuCI 提供启用开关、坐标配置、USB 状态和最后成功时间。默认关闭，首次启用需填写坐标。尚未完成 S1 实机及 24 小时稳定性验证。
+**0.3.0-1 布局测试版**　使用 OpenWrt 24.10.8 x86_64 SDK 构建。首次安装默认关闭，填写坐标并启用后，进入「界面布局」调整图标、温度和度数符号。选择六种天气样例之一，点击「预览 20 秒」可在屏幕上试用未保存参数。满意后再保存并应用。
+
+0.2.0-2 已在 ImmortalWrt 24.10.6 x86_64 上点亮并显示实时天气。新版布局和长期稳定性待实机验证。
 
 [安装两个 IPK 与使用说明](docs/install.md) · [驱动测试与回退步骤](docs/usb-test.md) · [GitHub Actions 构建下载](https://github.com/chen9751/luci-app-s1panel/actions/workflows/ui.yml)
 
-## 首版预览
+## 默认布局预览
 
 ![天气显示样例](openwrt/tests/preview/overview.png)
 
@@ -18,7 +20,7 @@
 
 1. 用 Meteocons 和 Nunito ExtraBold 生成 170 × 320 原尺寸预览。
 2. 用 C 和 libusb 在 OpenWrt 24.10.x x86_64 上验证 RGB565 整屏输出与心跳。
-3. 接入 Open-Meteo，每 15 分钟更新一次，验证断网和缓存过期行为。
+3. 接入 Open-Meteo，默认每 15 分钟更新一次，验证断网和缓存过期行为。
 4. 构建 s1panel 后台服务和 luci-app-s1panel 设置页两个 IPK。
 5. 实机检查远距离可读性，完成 24 小时稳定性测试。
 
