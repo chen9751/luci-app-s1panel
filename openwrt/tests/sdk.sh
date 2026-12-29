@@ -29,10 +29,16 @@ mkdir json
 tar -xf json.tar.gz --strip-components=1 -C json
 cmake -S json -B json-build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=x86_64 \
     -DCMAKE_C_COMPILER="$CC" -DCMAKE_INSTALL_PREFIX="$work/stage" -DCMAKE_INSTALL_LIBDIR=lib \
-    -DDISABLE_EXTRA_LIBS=ON -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=OFF -DBUILD_TESTING=OFF
+    -DDISABLE_EXTRA_LIBS=ON -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=ON -DBUILD_TESTING=OFF
 cmake --build json-build --parallel 2
 cmake --install json-build
 cd "$root"
+# Execute the target parser on the x86_64 runner with musl and the SDK's
+# pinned json-c. Only this regression test uses static linking.
+"$CC" -static -std=c99 -Wall -Wextra -Werror -DSDK_JSON_C_018 \
+    -I"$work/stage/include" -Is1panel/service tests/weather.c s1panel/service/weather.c \
+    "$work/stage/lib/libjson-c.a" -lm -o build/weather-musl
+./build/weather-musl
 "$CC" -Os -s -std=c99 -Wall -Wextra -Werror -Ibuild -I"$usb" -I"$work/stage/include" -Is1panel/src \
     s1panel/src/lcd.c s1panel/src/usb.c s1panel/src/ui.c s1panel/service/*.c \
     -L"$usb/.libs" -L"$work/stage/lib" -lusb-1.0 -ljson-c -o build/s1panel

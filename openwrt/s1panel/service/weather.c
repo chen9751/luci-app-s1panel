@@ -37,6 +37,26 @@ unsigned interval(unsigned failures)
 static const char *reason;
 const char *weather_error(void) { return reason; }
 
+// json-c 0.18 strict mode compares a signed char with 0x1f on x86.
+// Encode the UTF-8 degree sign in Open-Meteo units as the equivalent
+// JSON escape. All other bytes and strict validation remain unchanged.
+static char *escape_degrees(const char *src, size_t n, size_t *outlen)
+{
+    char *dst=malloc(3*n+1);
+    if (!dst) return NULL;
+    size_t j=0;
+    for (size_t i=0;i<n;i++) {
+        if (i+1<n && (unsigned char)src[i]==0xc2 && (unsigned char)src[i+1]==0xb0) {
+            memcpy(dst+j,"\\u00b0",6);
+            j+=6;
+            i++;
+        } else dst[j++]=src[i];
+    }
+    dst[j]=0;
+    *outlen=j;
+    return dst;
+}
+
 int current(const char *json, size_t len, time_t now, struct reading *out)
 {
     reason="invalid";
@@ -47,7 +67,10 @@ int current(const char *json, size_t len, time_t now, struct reading *out)
     struct json_tokener *tok=json_tokener_new();
     if (!tok) return 0;
     json_tokener_set_flags(tok,JSON_TOKENER_STRICT);
-    json_object *root=json_tokener_parse_ex(tok,json,(int)len);
+    char *escaped=escape_degrees(json,len,&len);
+    if (!escaped) { json_tokener_free(tok); return 0; }
+    json_object *root=json_tokener_parse_ex(tok,escaped,(int)len);
+    free(escaped);
     int ok=json_tokener_get_error(tok)==json_tokener_success &&
         json_tokener_get_parse_end(tok)==len;
     if (!ok) fprintf(stderr,"Weather JSON: %s at %zu/%zu bytes\n",

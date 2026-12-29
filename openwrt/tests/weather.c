@@ -1,4 +1,7 @@
 #include "weather.h"
+#ifdef SDK_JSON_C_018
+#include <json-c/json.h>
+#endif
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -15,8 +18,21 @@ int main(void)
     assert(interval(0)==900 && interval(1)==60 && interval(2)==300 && interval(3)==900);
     struct reading r={0};
     const char real[]="{\"latitude\":25.06151,\"longitude\":102.70474,\"generationtime_ms\":0.08106231689453125,\"utc_offset_seconds\":0,\"timezone\":\"GMT\",\"timezone_abbreviation\":\"GMT\",\"elevation\":1902.0,\"current_units\":{\"time\":\"unixtime\",\"interval\":\"seconds\",\"temperature_2m\":\"°C\",\"weather_code\":\"wmo code\",\"is_day\":\"\"},\"current\":{\"time\":1798535700,\"interval\":900,\"temperature_2m\":20.2,\"weather_code\":2,\"is_day\":1}}";
+    assert(strlen(real)==385 && (unsigned char)real[246]==0xc2);
+#ifdef SDK_JSON_C_018
+    struct json_tokener *tok=json_tokener_new();
+    assert(tok);
+    json_tokener_set_flags(tok,JSON_TOKENER_STRICT);
+    json_object *raw=json_tokener_parse_ex(tok,real,(int)strlen(real));
+    printf("Unmodified json-c 0.18: %s at %zu/%zu bytes\n",
+        json_tokener_error_desc(json_tokener_get_error(tok)),json_tokener_get_parse_end(tok),strlen(real));
+    json_object_put(raw);
+    json_tokener_free(tok);
+#endif
     assert(current(real,strlen(real),1798536132,&r));
     assert(r.temp==20 && r.day==1 && r.code==2);
+    printf("S1 Kunming response passed: temp=%d code=%d day=%d\n",r.temp,r.code,r.day);
+    assert(!TEST("{\"bad\":\"°\x01\"}"));
     assert(!current(real,strlen(real),1798539300,&r) && !strcmp(weather_error(),"expired"));
     assert(!current(real,strlen(real),1798535399,&r) && !strcmp(weather_error(),"future"));
     assert(TEST("\xef\xbb\xbf" SAMPLE(20.2,1,2,1800000000) "\r\n"));
