@@ -24,7 +24,7 @@ Installed-Size: 0
 Description: $5
 EOF
 }
-control s1panel x86_64 'libc, libusb-1.0-0, libjson-c5, curl, ca-bundle' utils 'S1 USB weather display for OpenWrt'
+control s1panel x86_64 'libc, libgcc1, libusb-1.0-0, libjson-c5, curl, ca-bundle' utils 'S1 USB weather display for OpenWrt'
 control luci-app-s1panel all 's1panel, luci-base, rpcd-mod-file' luci 'LuCI settings for the S1 weather display'
 install -Dm755 build/s1panel "$back/usr/sbin/s1panel"
 install -Dm755 s1panel/files/s1panel.init "$back/etc/init.d/s1panel"

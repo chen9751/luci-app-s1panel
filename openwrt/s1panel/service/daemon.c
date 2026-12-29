@@ -72,6 +72,7 @@ int main(int argc,char **argv)
     long long due=0,retry=0,beat=0,deadline=0;
     unsigned failures=0,backoff=1;
     int valid=-1,changed=1,dirty=1;
+    long long expires=0;
     const char *weather="pending", *usb="pending";
     FILE *file=NULL;
     pid_t child=0;
@@ -93,6 +94,7 @@ int main(int argc,char **argv)
                 child=0;
                 if (!strcmp(weather,"ok")) {
                     failures=0;
+                    expires=now+3600000;
                     if (!s1_icon(r.code,r.day)) fprintf(stderr,"Unknown weather code %d\n",r.code);
                 } else {
                     if (failures<3) failures++;
@@ -102,7 +104,8 @@ int main(int argc,char **argv)
                 changed=1;
             }
         }
-        int good=fresh(&r,time(NULL));
+        int good=now<expires && fresh(&r,time(NULL));
+        if (!good && valid==1) expires=0;
         if (changed || good!=valid) {
             valid=good;
             s1_render(next,r.code,r.day,valid?r.temp:S1_MISSING);

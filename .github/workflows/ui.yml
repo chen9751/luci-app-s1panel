@@ -46,16 +46,23 @@ jobs:
           python-version: '3.12'
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libjson-c-dev
+          sudo apt-get install -y libjson-c-dev libusb-1.0-0-dev
           python -m pip install Pillow==10.4.0
           python assets/build.py
       - name: Check weather and LuCI
         run: |
           cc -std=c99 -Wall -Wextra -Werror -Is1panel/service tests/weather.c s1panel/service/weather.c -ljson-c -o build/weather-test
           ./build/weather-test
+          python tests/integration.py
           sh -n s1panel/files/s1panel.init
           node -e "new Function(require('fs').readFileSync('luci-app-s1panel/root/www/luci-static/resources/view/s1panel.js','utf8'))"
-          find luci-app-s1panel -name '*.json' -exec python -m json.tool {} \;
+          python -c "import pathlib,json; [json.loads(p.read_text()) for p in pathlib.Path('luci-app-s1panel').rglob('*.json')]"
+      - name: Live Open-Meteo sample (Kunming, optional)
+        continue-on-error: true
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -Is1panel/service tests/live.c s1panel/service/weather.c -ljson-c -o build/live
+          curl -q -fsS --max-time 10 "$(./build/live url)" > build/response.json
+          ./build/live < build/response.json
       - name: Build with OpenWrt 24.10.8 SDK
         run: sh tests/sdk.sh
       - uses: actions/upload-artifact@v4
