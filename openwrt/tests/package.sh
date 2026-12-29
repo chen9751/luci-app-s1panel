@@ -12,7 +12,7 @@ mkdir -p "$back/CONTROL" "$app/CONTROL"
 control() {
     cat > "$pkg/$1/CONTROL/control" <<EOF
 Package: $1
-Version: 0.2.0-2
+Version: 0.3.0-1
 Architecture: $2
 Depends: $3
 Section: $4

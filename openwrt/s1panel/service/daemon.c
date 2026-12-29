@@ -22,19 +22,48 @@ static int option(const char *name,int def,int min,int max)
     return *end || n<min || n>max ? def : (int)n;
 }
 
+static struct s1_layout saved=S1_DEFAULT_LAYOUT, trial=S1_DEFAULT_LAYOUT;
+static const struct { int code,day,temp; } scenes[]={
+    {0,0,0},{1,1,20},{0,1,28},{3,1,17},{63,1,12},{0,0,8},{73,1,-5}
+};
+static int preview_request(char *s)
+{
+    int a[10];
+    for (int i=0;i<10;i++) {
+        char *end;
+        long n=strtol(s,&end,10);
+        if (end==s || n < -100 || n>110 || *end!=(i==9?'\0':',')) return 0;
+        a[i]=(int)n;
+        s=end+1;
+    }
+    if (a[0]<1 || a[0]>6) return 0;
+    if (a[1]<60 || a[1]>100) return 0;
+    if (a[2]<-15 || a[2]>15) return 0;
+    if (a[3]<-30 || a[3]>30) return 0;
+    if (a[4]<70 || a[4]>110) return 0;
+    if (a[5]<-15 || a[5]>15) return 0;
+    if (a[6]<-30 || a[6]>30) return 0;
+    if (a[7]<0 || a[7]>10) return 0;
+    if (a[8]<50 || a[8]>100) return 0;
+    if (a[9]<-10 || a[9]>10) return 0;
+    trial=(struct s1_layout){a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9]};
+    demo=a[0];
+    return 2;
+}
 static int request(void)
 {
     const char *path="/var/run/s1panel/request";
     FILE *f=fopen(path,"r");
     if (!f) return 0;
-    char buf[32]={0};
+    char buf[128]={0};
     size_t n=fread(buf,1,sizeof(buf)-1,f);
     fclose(f);
     if (!n) return 0;
     unlink(path);
     buf[strcspn(buf,"\r\n")]=0;
     if (!strcmp(buf,"fetch")) return 1;
-    if (!strcmp(buf,"demo")) return 2;
+    if (!strcmp(buf,"demo")) { trial=saved; demo=1; return 2; }
+    if (!strncmp(buf,"demo:",5)) return preview_request(buf+5);
     if (!strcmp(buf,"redraw")) return 3;
     return 0;
 }
@@ -113,6 +142,15 @@ int main(int argc,char **argv)
     struct reading r={0};
     struct panel p={0};
     libusb_context *ctx=NULL;
+    saved.icon_scale=option("S1_icon_scale",90,60,100);
+    saved.icon_x=option("S1_icon_x",0,-15,15);
+    saved.icon_y=option("S1_icon_y",16,-30,30);
+    saved.temp_scale=option("S1_temp_scale",100,70,110);
+    saved.temp_x=option("S1_temp_x",0,-15,15);
+    saved.temp_y=option("S1_temp_y",-16,-30,30);
+    saved.gap=option("S1_gap",4,0,10);
+    saved.degree_scale=option("S1_degree_scale",70,50,100);
+    saved.degree_y=option("S1_degree_y",0,-10,10);
     int period=option("S1_period",15,5,60);
     int timeout=option("S1_timeout",10,5,60);
     snprintf(timeout_arg,sizeof(timeout_arg),"%d",timeout);
@@ -130,7 +168,7 @@ int main(int argc,char **argv)
     pid_t child=0;
     if (preview) {
         expires=millis()+20000;
-        r=(struct reading){time(NULL),time(NULL),2,1,20};
+        r=(struct reading){time(NULL),time(NULL),1,1,20};
         fprintf(stderr,"20 second offline S1 display test: 20 C, partly cloudy\n");
     }
     while (!stop) {
@@ -140,7 +178,7 @@ int main(int argc,char **argv)
             poll_at=now+500;
             int cmd=request();
             if (cmd==1 && !child) { due=0; weather="pending"; changed=1; }
-            if (cmd==2) { demo_end=now+20000; demo=1; changed=1; }
+            if (cmd==2) { demo_end=now+20000; changed=1; }
             if (cmd==3) { force=dirty=1; demo=0; changed=1; }
         }
         if (demo && now>=demo_end) { demo=0; changed=1; }
@@ -174,8 +212,8 @@ int main(int argc,char **argv)
         if (!good && valid==1) expires=0;
         if (changed || good!=valid) {
             valid=good;
-            if (demo) s1_render(next,2,1,20);
-            else s1_render(next,r.code,r.day,valid?r.temp:S1_MISSING);
+            if (demo) s1_draw(next,scenes[demo].code,scenes[demo].day,scenes[demo].temp,&trial);
+            else s1_draw(next,r.code,r.day,valid?r.temp:S1_MISSING,&saved);
             dirty=initial || force || memcmp(next,frame,sizeof(frame))!=0;
             changed=1;
         }

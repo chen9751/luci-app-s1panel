@@ -92,33 +92,61 @@ for idx,glyphs in enumerate(fonts):
 data.append('};\n')
 (build/'assets.inc').write_text(''.join(data),encoding='ascii',newline='\n')
 
+def resize(src,w,h,alpha=False):
+    def mix(a,b,f):
+        return (a*(256-f)+b*f+128)>>8
+    def sample(a,b,c,d,u,v):
+        return mix(mix(a,b,u),mix(c,d,u),v)
+    pixels=list(src.getdata()) if alpha else list(map(pack,src.getdata()))
+    sw,sh=src.size
+    dest=Image.new('RGB',(w,h))
+    out=[]
+    for j in range(h):
+        y,v=divmod(j*(sh-1)*256//(h-1),256)
+        for i in range(w):
+            x,u=divmod(i*(sw-1)*256//(w-1),256)
+            a,b,c,d=[pixels[yy*sw+xx] for yy in (y,min(y+1,sh-1)) for xx in (x,min(x+1,sw-1))]
+            if alpha:
+                px=pack((sample(a,b,c,d,u,v),)*3)
+            else:
+                px=sum(sample(*[(k>>shift)&mask for k in (a,b,c,d)],u,v)<<shift
+                       for shift,mask in ((11,31),(5,63),(0,31)))
+            out.append(unpack(px))
+    dest.putdata(out)
+    return dest
+
+def scale(n,pct):
+    return (n*pct+50)//100
+
 def layout(s):
-    for font in fonts:
-        group = [font[c] for c in s]
-        width = sum(m.width for m,t in group)+5*(len(s)-1)
-        top = min(t for m,t in group)
-        height = max(t+m.height for m,t in group)-top
-        if width<=158 and height<=150:
-            return group,width,height,top
+    for pct in range(80,29,-1):
+        group=[]
+        for c in s:
+            m,t=fonts[0][c]
+            k=scale(pct,70) if c=='°' else pct
+            group.append((m,scale(m.width,k),scale(m.height,k),scale(98+t,pct)))
+        w=sum(g[1] for g in group)+4*(len(group)-1)
+        if w<=158:
+            return group,min(164-w,(170-w)//2+2),224-pct//2
     raise ValueError(s)
 
 def frame(code,day,value):
-    screen = Image.new('RGB',(170,320))
+    screen=Image.new('RGB',(170,320))
     if value is not None and str(code) in mapping:
-        im = icons[mapping[str(code)][day]]
-        screen.paste(im,((170-im.width)//2,(160-im.height)//2))
-    s = ('--' if value is None else str(value)).replace('-','\u2212')+'\u00b0'
-    group,w,h,top = layout(s)
-    x = (170-w)//2
-    for m,t in group:
-        layer = Image.new('RGB',m.size)
-        layer.putdata([unpack(pack((p,p,p))) for p in m.getdata()])
-        screen.paste(layer,(x,160+(160-h)//2+t-top))
-        x += m.width+5
+        im=icons[mapping[str(code)][day]]
+        pct=(95 if day else 99) if code==0 else 88 if code==3 else 90
+        w,h=scale(im.width,pct),scale(im.height,pct)
+        y=min(156-h,(160-h)//2+16-(4 if code>=51 else 0))
+        screen.paste(resize(im,w,h),((170-w)//2,y))
+    s=('--' if value is None else str(value)).replace('-','−')+'°'
+    group,x,y=layout(s)
+    for m,w,h,dy in group:
+        screen.paste(resize(m,w,h,True),(x,y+dy))
+        x+=w+4
     return screen
 
 cases = [('sun',0,1,26),('moon',0,0,-5),('cloud',1,1,18),('rain',63,1,8),
-         ('storm',95,1,28),('snow',73,0,-18),('overcast',3,1,0),('shower',80,0,-8),
+         ('storm',95,1,28),('snow',73,0,-18),('overcast',3,1,17),('shower',80,0,-8),
          ('hail',96,1,-88),('missing',0,0,None)]
 overview = Image.new('RGB',(5*182+12,2*332+12),'#252a32')
 checks = []

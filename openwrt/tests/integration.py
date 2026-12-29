@@ -2,6 +2,10 @@
 from pathlib import Path
 import json, subprocess, time, os
 
+subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',
+                '-fno-sanitize-recover=all','-Ibuild','-Is1panel/src','tests/layout.c','s1panel/src/ui.c',
+                '-o','build/layout-test'],check=True)
+subprocess.run(['build/layout-test'],check=True)
 build=Path('build').resolve()
 curl=build/'fixture'
 curl.write_text("""#!/bin/sh
@@ -60,8 +64,12 @@ try:
     assert info['full']==1
     (build/'request').write_text('demo')
     wait_for(lambda s:s['demo'] and s['partial']==2)
+    for scene in [2,3,4,5,6,1]:
+        (build/'request').write_text(f'demo:{scene},100,-15,30,110,15,-30,10,100,-10')
+        info=wait_for(lambda s:s['demo']==scene)
+        assert info['temp']==26 and info['valid']
     (build/'request').write_text('redraw')
-    wait_for(lambda s:not s['demo'] and s['full']==2)
+    wait_for(lambda s:not s['demo'] and s['full']==2 and s['valid'] and s['temp']==26)
 finally:
     proc.terminate()
     proc.communicate(timeout=5)

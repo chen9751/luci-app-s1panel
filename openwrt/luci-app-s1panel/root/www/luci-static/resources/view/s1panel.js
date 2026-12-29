@@ -10,6 +10,7 @@ var service = rpc.declare({
     object: 'service', method: 'list', params: ['name'], expect: { '': {} }
 });
 
+var scenes = ['多云 20°','晴天 28°','阴天 17°','雨天 12°','夜间 8°','雪天 −5°'];
 function state() {
     return Promise.all([
         L.resolveDefault(service('s1panel'), {}),
@@ -29,7 +30,7 @@ function state() {
         var last = s.success ? new Date(s.success * 1000).toLocaleString() : '尚未成功';
         return [ '屏幕 ' + (s.usb === 'ok' ? '已连接' : s.usb === 'pending' ? '正在连接' : '自动重连中 · ' + s.usb),
             '天气 ' + (messages[s.weather] || s.weather),
-            s.demo ? '预览中 · 20° 局部多云' : '天气读数 ' + (s.valid ? s.temp + '°（天气代码 ' + s.code + '）' : '−−°'),
+            s.demo ? '预览中 · ' + scenes[s.demo-1] : '天气读数 ' + (s.valid ? s.temp + '°（天气代码 ' + s.code + '）' : '−−°'),
             '最后成功 ' + last,
             '本次运行　整屏 ' + (s.full||0) + ' 次　局部 ' + (s.partial||0) + ' 次　USB 恢复 ' + (s.recoveries||0) + ' 次' +
                 (s.fallback ? '\n局部写入失败，已切换整屏，重启服务后重试局部刷新。' : '') ].join('\n');
@@ -45,6 +46,24 @@ return view.extend({
         s.addremove = false;
         s.tab('display', '天气设置');
         s.tab('tuning', '更新与屏幕');
+        s.tab('layout', '界面布局');
+        var settings = [["icon_scale",90,60,100,"图标缩放（%）"],["icon_x",0,-15,15,"图标左右偏移"],["icon_y",16,-30,30,"图标上下偏移"],["temp_scale",100,70,110,"数字缩放（%）"],["temp_x",0,-15,15,"温度左右偏移"],["temp_y",-16,-30,30,"温度上下偏移"],["gap",4,0,10,"字符间距"],["degree_scale",70,50,100,"度数符号缩放（%）"],["degree_y",0,-10,10,"度数符号上下偏移"]];
+        var fields = settings.map(function(a) {
+            var o = s.taboption('layout', form.Value, a[0], a[4]);
+            o.default = String(a[1]);
+            o.rmempty = false;
+            o.datatype = 'and(integer,range(' + a[2] + ',' + a[3] + '))';
+            o.description = a[2] + ' ～ ' + a[3] + '，默认 ' + a[1] +
+                (a[0].endsWith('_x') ? ' px，正值向右' : a[0].endsWith('_y') ? ' px，正值向下' : '');
+            return o;
+        });
+        var reset = s.taboption('layout', form.Button, '_defaults', '布局默认值',
+            '仅重置本页布局字段。可先预览，再保存并应用。超出边界时自动限制位置或缩小。');
+        reset.inputtitle = '恢复默认布局';
+        reset.inputstyle = 'neutral';
+        reset.onclick = function() {
+            fields.forEach(function(o,i) { o.getUIElement('main').setValue(String(settings[i][1])); });
+        };
         var enabled = s.taboption('display', form.Flag, 'enabled', '启用天气屏');
         enabled.rmempty = false;
         enabled.default = '0';
@@ -80,6 +99,8 @@ return view.extend({
         partial.rmempty = false;
         var feedback = E('span', { 'aria-live':'polite' });
         var commands = E('div', { 'style':'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0' });
+        var scene = E('select', { 'class':'cbi-input-select', 'aria-label':'预览天气', 'style':'width:auto' },
+            scenes.map(function(label,i) { return E('option',{value:String(i+1)},label); }));
         function action(label, cmd) {
             var btn = E('button', { 'type':'button', 'class':'cbi-button cbi-button-action' }, label);
             btn.onclick = function() {
@@ -88,7 +109,17 @@ return view.extend({
                     var instances = (data.s1panel || {}).instances || {};
                     if (!Object.keys(instances).some(function(k) { return instances[k].running; }))
                         throw new Error('请先启用天气屏并保存应用');
-                    return fs.write('/var/run/s1panel/request', cmd, 384);
+                    var request = cmd;
+                    if (cmd === 'demo') {
+                        var values = fields.map(function(o,i) {
+                            var a = settings[i], v = String(o.formvalue('main')).trim();
+                            if (!/^-?\d+$/.test(v) || +v<a[2] || +v>a[3])
+                                throw new Error(a[4] + ' 请输入 ' + a[2] + ' 至 ' + a[3] + ' 的整数');
+                            return Number(v);
+                        });
+                        request = 'demo:' + scene.value + ',' + values.join(',');
+                    }
+                    return fs.write('/var/run/s1panel/request', request, 384);
                 }).then(function() {
                     feedback.textContent = label + ' · 请求已发送';
                 }).catch(function(err) {
@@ -98,6 +129,7 @@ return view.extend({
             commands.appendChild(btn);
         }
         action('立即获取天气','fetch');
+        commands.appendChild(scene);
         action('预览 20 秒','demo');
         action('结束预览并重绘','redraw');
         commands.appendChild(feedback);
@@ -107,6 +139,7 @@ return view.extend({
                 return state().then(function(value) { output.textContent = value; });
             }, 5);
             return E('div', {}, [node, E('h3', {}, '运行状态'), output, commands,
+                E('p', {}, '预览使用当前填写的布局，20 秒后恢复已保存的设置。满意后点击「保存并应用」。'),
                 E('p', {}, [E('a', {href:'https://open-meteo.com/', target:'_blank', rel:'noopener noreferrer'},
                     '天气数据由 Open-Meteo 提供'), ' · ',
                     E('a', {href:'https://creativecommons.org/licenses/by/4.0/'}, 'CC BY 4.0'),
